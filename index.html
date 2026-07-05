@@ -47,6 +47,29 @@
 
     <div id="waypoint-list"></div>
 
+    <div id="route-options">
+      <label class="toggle-row">
+        <span class="toggle-label">
+          <span class="toggle-title">Start at my location</span>
+          <span class="toggle-sub">Use live GPS as the first point</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-current-start">
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label">
+          <span class="toggle-title">Return to start</span>
+          <span class="toggle-sub">Finish where you began</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-round-trip">
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+
     <div id="panel-actions">
       <button id="export-maps-btn" class="btn primary" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
