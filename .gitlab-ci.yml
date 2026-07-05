@@ -1,0 +1,18 @@
+# GitLab Pages deployment for the Route Planner (static site).
+#
+# Works on gitlab.com and self-managed GitLab. GitLab Pages publishes
+# whatever a job named `pages` places in the `public/` artifact, so we
+# just copy the static files there — there is no build step.
+
+pages:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - mkdir -p public
+    - cp -r index.html css js ROADMAP.md public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    # Only publish from the default branch (main).
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

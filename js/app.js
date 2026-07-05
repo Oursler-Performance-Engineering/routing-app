@@ -1,3 +1,35 @@
+/* ─── Config ─────────────────────────────────────── */
+/* External endpoints and defaults live in js/config.js
+   (window.ROUTE_APP_CONFIG) so self-hosted deployments can point at
+   their own tile / geocoding / routing servers. Anything omitted there
+   falls back to the public defaults below. */
+
+const DEFAULT_CONFIG = {
+  map:   { center: [39.5, -98.35], zoom: 4 },
+  tiles: {
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 20,
+  },
+  geocoder: { baseUrl: 'https://nominatim.openstreetmap.org', language: 'en' },
+  router:   { baseUrl: 'https://router.project-osrm.org', profile: 'foot' },
+};
+
+const CFG = (() => {
+  const u = window.ROUTE_APP_CONFIG || {};
+  const cfg = {
+    map:      { ...DEFAULT_CONFIG.map,      ...(u.map || {}) },
+    tiles:    { ...DEFAULT_CONFIG.tiles,    ...(u.tiles || {}) },
+    geocoder: { ...DEFAULT_CONFIG.geocoder, ...(u.geocoder || {}) },
+    router:   { ...DEFAULT_CONFIG.router,   ...(u.router || {}) },
+  };
+  // Normalize base URLs so we can safely template `${baseUrl}/path`.
+  cfg.geocoder.baseUrl = cfg.geocoder.baseUrl.replace(/\/+$/, '');
+  cfg.router.baseUrl   = cfg.router.baseUrl.replace(/\/+$/, '');
+  return cfg;
+})();
+
 /* ─── State ──────────────────────────────────────── */
 
 const state = {
@@ -28,16 +60,16 @@ const state = {
 /* ─── Map setup ───────────────────────────────────── */
 
 const map = L.map('map', {
-  center: [39.5, -98.35],
-  zoom: 4,
+  center: CFG.map.center,
+  zoom: CFG.map.zoom,
   zoomControl: true,
   attributionControl: true,
 });
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  subdomains: 'abcd',
-  maxZoom: 20,
+L.tileLayer(CFG.tiles.url, {
+  attribution: CFG.tiles.attribution,
+  subdomains: CFG.tiles.subdomains,
+  maxZoom: CFG.tiles.maxZoom,
 }).addTo(map);
 
 // Move zoom control to avoid panel on desktop
@@ -286,7 +318,7 @@ async function updateRoute() {
 
   try {
     const res = await fetch(
-      `https://router.project-osrm.org/route/v1/foot/${coordStr}?overview=full&geometries=geojson`,
+      `${CFG.router.baseUrl}/route/v1/${CFG.router.profile}/${coordStr}?overview=full&geometries=geojson`,
       { signal }
     );
     if (!res.ok) throw new Error('routing failed');
@@ -353,7 +385,7 @@ function clearRoute() {
 async function reverseGeocode(latlng, id) {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=en&zoom=16&lat=${latlng.lat}&lon=${latlng.lng}`
+      `${CFG.geocoder.baseUrl}/reverse?format=json&accept-language=${CFG.geocoder.language}&zoom=16&lat=${latlng.lat}&lon=${latlng.lng}`
     );
     const data = await res.json();
     const wp = state.waypoints.find(w => w.id === id);
@@ -437,7 +469,7 @@ async function doSearch(query) {
 
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=en&addressdetails=1&limit=8` +
+      `${CFG.geocoder.baseUrl}/search?format=jsonv2&accept-language=${CFG.geocoder.language}&addressdetails=1&limit=8` +
       `&viewbox=${viewbox}&q=${encodeURIComponent(query)}`
     );
     const results = await res.json();
